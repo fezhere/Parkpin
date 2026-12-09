@@ -1,0 +1,47 @@
+name: Build ParkPin Debug APK
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Auto-unzip archive if uploaded as ZIP
+        run: |
+          if ls *.zip 1> /dev/null 2>&1; then
+            echo "Found ZIP file, extracting..."
+            unzip -o "*.zip"
+            if [ -d "ParkPin" ] && [ -f "ParkPin/settings.gradle.kts" ]; then
+              cp -rf ParkPin/* .
+              cp -rf ParkPin/.github . 2>/dev/null || true
+            fi
+          fi
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build Debug APK
+        run: gradle assembleDebug --stacktrace
+
+      - name: Upload ParkPin APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ParkPin-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
