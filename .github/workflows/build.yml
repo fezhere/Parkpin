@@ -1,4 +1,4 @@
-name: Build ParkPin Debug APK
+name: Build ParkPin APK
 
 on:
   push:
@@ -15,14 +15,13 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Auto-unzip archive if uploaded as ZIP
+      - name: Extract uploaded ZIP if present
         run: |
           if ls *.zip 1> /dev/null 2>&1; then
-            echo "Found ZIP file, extracting..."
             unzip -o "*.zip"
-            if [ -d "ParkPin" ] && [ -f "ParkPin/settings.gradle.kts" ]; then
-              cp -rf ParkPin/* .
-              cp -rf ParkPin/.github . 2>/dev/null || true
+            if [ -d "ParkPinClean" ] && [ -f "ParkPinClean/settings.gradle.kts" ]; then
+              cp -rf ParkPinClean/* .
+              cp -rf ParkPinClean/.github . 2>/dev/null || true
             fi
           fi
 
@@ -32,15 +31,23 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK Platform 35
+        run: |
+          yes | sdkmanager --licenses > /dev/null
+          sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
 
       - name: Build Debug APK
-        run: gradle assembleDebug --stacktrace
+        run: gradle assembleDebug
 
-      - name: Upload ParkPin APK
+      - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: ParkPin-debug-apk
